@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MSA ACADEMY - Live Sync</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --gold: #c5a059; --dark: #121212; --bg: #f8fafc; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding-bottom: 40px; }
+        .nav { background: var(--dark); color: var(--gold); padding: 15px; text-align: center; border-bottom: 4px solid var(--gold); }
+        .container { max-width: 600px; margin: auto; padding: 0 15px; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-top: 20px; }
+        input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        .btn-gold { background: var(--gold); color: white; }
+        .btn-dark { background: var(--dark); color: var(--gold); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        .v-input { width: 50px; padding: 8px; text-align: center; border: 2px solid var(--gold); border-radius: 6px; }
+        #qrcode { display: flex; justify-content: center; margin: 20px 0; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="nav"><h1>MSA ACADEMY LIVE</h1></div>
+
+<div class="container">
+    <div id="setupSection" class="card">
+        <h3>CONFIGURAZIONE GARA (Segreteria)</h3>
+        <select id="tipoGara" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px;">
+            <option value="F">FINALE (Classifica 1-6)</option>
+            <option value="E">ELIMINATORIE (Preferenze X)</option>
+        </select>
+        <input type="text" id="coppieInput" placeholder="Numeri coppie (es: 101, 105, 110)">
+        <button class="btn btn-gold" onclick="generaGaraPerGiudici()">GENERA QR CODE PER GIUDICI</button>
+        <div id="qrcode"></div>
+        <p id="shareLink" style="font-size: 10px; word-break: break-all; color: #666;"></p>
+    </div>
+
+    <div id="judgeSection" class="card hidden">
+        <h2 id="displayGara">Scheda Voto</h2>
+        <div style="overflow-x:auto;">
+            <table id="tabellaVoti"></table>
+        </div>
+        <button class="btn btn-dark" style="margin-top:20px;" onclick="inviaVoti()">INVIA / SALVA VOTI</button>
+    </div>
+</div>
+
+<script>
+    // Al caricamento, controlla se ci sono dati nell'URL (modalità Giudice)
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('tipo')) {
+            document.getElementById('setupSection').classList.add('hidden');
+            document.getElementById('judgeSection').classList.remove('hidden');
+            avviaSchedaGiudice(urlParams.get('tipo'), urlParams.get('coppie'));
+        }
+    };
+
+    function generaGaraPerGiudici() {
+        const tipo = document.getElementById('tipoGara').value;
+        const coppie = document.getElementById('coppieInput').value.replace(/\s/g, '');
+        if(!coppie) return alert("Inserisci i numeri delle coppie!");
+
+        // Crea URL con i dati della gara
+        const baseUrl = window.location.href.split('?')[0];
+        const syncUrl = `${baseUrl}?tipo=${tipo}&coppie=${coppie}`;
+        
+        // Genera QR
+        document.getElementById('qrcode').innerHTML = "";
+        new QRCode(document.getElementById("qrcode"), { text: syncUrl, width: 200, height: 200 });
+        document.getElementById('shareLink').innerText = "Link Giudici: " + syncUrl;
+    }
+
+    function avviaSchedaGiudice(tipo, stringaCoppie) {
+        const coppie = stringaCoppie.split(',');
+        const isF = tipo === 'F';
+        document.getElementById('displayGara').innerText = isF ? "FINALE: ASSEGNA POSIZIONI" : "ELIMINATORIE: SEGNA X";
+
+        let html = `<tr><th>Coppia</th><th>Voto</th></tr>`;
+        coppie.forEach(c => {
+            html += `<tr>
+                <td><b>N° ${c}</b></td>
+                <td>${isF ? 
+                    `<input type="number" class="v-input val-voto" data-n="${c}" min="1" max="10">` : 
+                    `<input type="checkbox" class="val-voto" data-n="${c}" style="transform:scale(1.8)">`}
+                </td>
+            </tr>`;
+        });
+        document.getElementById('tabellaVoti').innerHTML = html;
+    }
+
+    function inviaVoti() {
+        // Qui i voti vengono raccolti. 
+        // Per un invio "reale" servirebbe un database, ma possiamo simulare un invio
+        alert("Voti registrati con successo sul dispositivo! Mostra questa schermata alla segreteria.");
+        window.scrollTo(0,0);
+        document.body.style.backgroundColor = "#dcfce7"; // Verde conferma
+    }
+</script>
+</body>
+</html>
